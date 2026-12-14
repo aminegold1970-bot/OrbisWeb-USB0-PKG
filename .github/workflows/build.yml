@@ -1,0 +1,99 @@
+name: Build OrbisWeb USB0 PKG
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/build.yml
+      - patch_pkg.py
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    env:
+      TAG: usb0-v1.10
+      ASSET: OrbisWeb-v01.10-USB0.pkg
+      LIBORBISPKG_COMMIT: 643477263b2644e0803e0f58b8726ea4e3f3b7d4
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout builder
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dotnet-sdk-8.0
+
+      - name: Download official OrbisWeb v1.10 PKG
+        run: |
+          curl -fL --retry 3 \
+            -o OrbisWeb-v01.10.pkg \
+            https://github.com/iHaiDeeZ/OrbisWeb/releases/download/v1.10/OrbisWeb-v01.10.pkg
+          echo "downloaded $(stat -c%s OrbisWeb-v01.10.pkg) bytes"
+          sha256sum OrbisWeb-v01.10.pkg
+
+      - name: Build LibOrbisPkg PkgTool
+        run: |
+          git clone https://github.com/maxton/LibOrbisPkg.git liborbispkg
+          cd liborbispkg
+          git checkout "$LIBORBISPKG_COMMIT"
+          dotnet build PkgTool.Core/PkgTool.Core.csproj \
+            -c Release -p:TargetFramework=net8.0 \
+            -o "$GITHUB_WORKSPACE/pkgtool"
+          test -f "$GITHUB_WORKSPACE/pkgtool/PkgTool.Core.dll"
+
+      - name: Extract official PKG into a GP4 project
+        run: |
+          dotnet pkgtool/PkgTool.Core.dll pkg_makegp4 \
+            OrbisWeb-v01.10.pkg project
+          test -f project/Project.gp4
+          find project -maxdepth 3 -type f -printf '%P\n' | sort | head -80
+
+      - name: Patch download folder to /mnt/usb0
+        run: python3 patch_pkg.py project
+
+      - name: Build patched fake PKG
+        run: |
+          mkdir -p out
+          dotnet pkgtool/PkgTool.Core.dll pkg_build project/Project.gp4 out
+          ls -lh out
+          built="$(find out -maxdepth 1 -type f -name '*.pkg' | head -1)"
+          test -n "$built"
+          cp "$built" "$ASSET"
+          sha256sum "$ASSET" | tee "$ASSET.sha256"
+
+      - name: Validate PKG
+        run: |
+          dotnet pkgtool/PkgTool.Core.dll pkg_validate "$ASSET"
+
+      - name: Upload Actions artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OrbisWeb-USB0-PKG
+          path: |
+            OrbisWeb-v01.10-USB0.pkg
+            OrbisWeb-v01.10-USB0.pkg.sha256
+          if-no-files-found: error
+
+      - name: Publish GitHub release
+        run: |
+          notes=$(cat <<EOF
+          Patched OrbisWeb v1.10.
+
+          Downloads default to a folder on /mnt/usb0 instead of /data/Wisp/Downloads.
+          Install over an existing OrbisWeb install with GoldHEN Package Installer.
+
+          Built from the official v1.10 PKG by patching the default download-folder string in eboot.bin and rebuilding the package with LibOrbisPkg.
+          EOF
+          )
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ASSET" "$ASSET.sha256" --clobber
+          else
+            gh release create "$TAG" "$ASSET" "$ASSET.sha256" \
+              --title "OrbisWeb v1.10 USB0 (downloads to /mnt/usb0)" \
+              --notes "$notes"
+          fi
