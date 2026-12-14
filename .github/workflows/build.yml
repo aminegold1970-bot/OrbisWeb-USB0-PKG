@@ -41,8 +41,11 @@ jobs:
           git clone https://github.com/maxton/LibOrbisPkg.git liborbispkg
           cd liborbispkg
           git checkout "$LIBORBISPKG_COMMIT"
+          sed -i 's/netcoreapp3.0/net8.0/g' \
+            LibOrbisPkg.Core/LibOrbisPkg.Core.csproj \
+            PkgTool.Core/PkgTool.Core.csproj
           dotnet build PkgTool.Core/PkgTool.Core.csproj \
-            -c Release -p:TargetFramework=net8.0 \
+            -c Release \
             -o "$GITHUB_WORKSPACE/pkgtool"
           test -f "$GITHUB_WORKSPACE/pkgtool/PkgTool.Core.dll"
 
