@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Patch the extracted OrbisWeb package for full filesystem download access."""
+"""Patch the extracted OrbisWeb package for full filesystem/root download access."""
 from pathlib import Path
 import sys
 
 # All replacements must keep the exact same byte length.
 REPLACEMENTS = [
+    # Make the default/fallback downloads location resolve to filesystem root "/".
+    # C string terminates at NUL, so "/\0..." is read as "/".
+    (b"/data/Wisp/Downloads", b"/\0ata/Wisp/Downloads"),
     # Neutralize download-chooser policy blocks (return empty error string).
     # C++ std::string(const char*) stops at NUL, so this becomes "".
     (b"Downloads can go to a folder in /data or on a USB drive",

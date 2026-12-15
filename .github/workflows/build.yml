@@ -1,4 +1,4 @@
-name: Build OrbisWeb Full-Access PKG
+name: Build OrbisWeb Root-Access PKG
 
 on:
   workflow_dispatch:
@@ -15,8 +15,8 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     env:
-      TAG: full-access-v1.10
-      ASSET: OrbisWeb-v01.10-full-access.pkg
+      TAG: root-v1.10
+      ASSET: OrbisWeb-v01.10-root-access.pkg
       LIBORBISPKG_COMMIT: 643477263b2644e0803e0f58b8726ea4e3f3b7d4
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
@@ -76,31 +76,31 @@ jobs:
       - name: Upload Actions artifact
         uses: actions/upload-artifact@v4
         with:
-          name: OrbisWeb-full-access-PKG
+          name: OrbisWeb-root-access-PKG
           path: |
-            OrbisWeb-v01.10-full-access.pkg
-            OrbisWeb-v01.10-full-access.pkg.sha256
+            OrbisWeb-v01.10-root-access.pkg
+            OrbisWeb-v01.10-root-access.pkg.sha256
           if-no-files-found: error
 
       - name: Publish GitHub release
         run: |
           notes=$(cat <<'EOF'
-          Patched OrbisWeb v1.10 (full filesystem access for downloads).
+          Patched OrbisWeb v1.10 (root/full filesystem download access).
 
+          - Default download location is set to / (filesystem root), not /data.
           - Removes OrbisWeb download-folder restrictions (allows selecting any writable folder, including /, /mnt/*, /user, /data, etc.).
           - Files "Go to" prompt accepts full absolute paths.
-          - No USB0 default forced; your normal download setting/default behavior remains.
 
           Install over an existing OrbisWeb install with GoldHEN Package Installer.
 
-          Note: this is an app-side patch only. It does not bypass PS4 sandbox/kernel permissions by itself; GoldHEN (or equivalent jailbreak) must provide the actual filesystem access.
+          Note: this removes OrbisWeb's own path restrictions. It cannot bypass PS4 sandbox/kernel permissions by itself; GoldHEN (or equivalent jailbreak) must provide the actual filesystem access/mounts.
           EOF
           )
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$ASSET" "$ASSET.sha256" --clobber
-            gh release edit "$TAG" --title "OrbisWeb v1.10 - full filesystem access" --notes "$notes"
+            gh release edit "$TAG" --title "OrbisWeb v1.10 - root filesystem access" --notes "$notes"
           else
             gh release create "$TAG" "$ASSET" "$ASSET.sha256" \
-              --title "OrbisWeb v1.10 - full filesystem access" \
+              --title "OrbisWeb v1.10 - root filesystem access" \
               --notes "$notes"
           fi
