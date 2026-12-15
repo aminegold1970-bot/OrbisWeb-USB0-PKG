@@ -1,4 +1,4 @@
-name: Build OrbisWeb Root-Access PKG
+name: Build OrbisWeb Real-Root PKG
 
 on:
   workflow_dispatch:
@@ -15,8 +15,8 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     env:
-      TAG: root-v1.10
-      ASSET: OrbisWeb-v01.10-root-access.pkg
+      TAG: real-root-v1.10
+      ASSET: OrbisWeb-v01.10-real-root.pkg
       LIBORBISPKG_COMMIT: 643477263b2644e0803e0f58b8726ea4e3f3b7d4
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
@@ -76,31 +76,32 @@ jobs:
       - name: Upload Actions artifact
         uses: actions/upload-artifact@v4
         with:
-          name: OrbisWeb-root-access-PKG
+          name: OrbisWeb-real-root-PKG
           path: |
-            OrbisWeb-v01.10-root-access.pkg
-            OrbisWeb-v01.10-root-access.pkg.sha256
+            OrbisWeb-v01.10-real-root.pkg
+            OrbisWeb-v01.10-real-root.pkg.sha256
           if-no-files-found: error
 
       - name: Publish GitHub release
         run: |
           notes=$(cat <<'EOF'
-          Patched OrbisWeb v1.10 (root/full filesystem download access).
+          Patched OrbisWeb v1.10 with a REAL filesystem-root entry (not a relabeled /data).
 
-          - Default download location is set to / (filesystem root), not /data.
-          - Removes OrbisWeb download-folder restrictions (allows selecting any writable folder, including /, /mnt/*, /user, /data, etc.).
+          - The existing "Data (/data)" place is relabeled "Root (/)" AND its path pointer is rewritten in eboot.bin so it opens the real root directory "/" (verified by patching the RIP-relative LEA, not just a string).
+          - Default download location is "/"; old saved download_folder setting is ignored.
+          - Download-folder restriction blocks are removed, so any writable absolute path can be selected.
           - Files "Go to" prompt accepts full absolute paths.
 
           Install over an existing OrbisWeb install with GoldHEN Package Installer.
 
-          Note: this removes OrbisWeb's own path restrictions. It cannot bypass PS4 sandbox/kernel permissions by itself; GoldHEN (or equivalent jailbreak) must provide the actual filesystem access/mounts.
+          Note: this changes OrbisWeb's own navigation/targets. It does not add a jailbreak; GoldHEN must already expose the filesystem you want to browse.
           EOF
           )
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$ASSET" "$ASSET.sha256" --clobber
-            gh release edit "$TAG" --title "OrbisWeb v1.10 - root filesystem access" --notes "$notes"
+            gh release edit "$TAG" --title "OrbisWeb v1.10 - real root (/)" --notes "$notes"
           else
             gh release create "$TAG" "$ASSET" "$ASSET.sha256" \
-              --title "OrbisWeb v1.10 - root filesystem access" \
+              --title "OrbisWeb v1.10 - real root (/)" \
               --notes "$notes"
           fi

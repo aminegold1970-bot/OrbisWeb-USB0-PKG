@@ -1,12 +1,13 @@
-# OrbisWeb root-filesystem PKG builder
+# OrbisWeb real-root PKG builder
 
-Builds an installable fake PKG from the official OrbisWeb v1.10 release with OrbisWeb download-folder restrictions removed and default location set to `/`.
+Builds an installable fake PKG from the official OrbisWeb v1.10 release with a real filesystem-root entry.
 
-- Default download location: `/` (filesystem root).
-- Ignores old saved `download_folder` setting so root default applies on install.
-- Removes OrbisWeb's download-folder restriction checks.
-- Updates Files "Go to" prompt to accept full absolute paths.
+Unlike a label-only patch, this rewrites the compiled path pointer in `eboot.bin`: the place shown as **Root (/)** actually navigates to `/`.
 
-Build runs on GitHub Actions using LibOrbisPkg (extract -> same-length binary patch -> rebuild -> validate -> release).
+- Default download location: `/`; old saved `download_folder` setting is ignored.
+- Download-folder restriction blocks removed.
+- Files "Go to" prompt accepts full absolute paths.
 
-**Note:** This removes OrbisWeb's own path limits only. Actual PS4 filesystem permissions depend on GoldHEN/jailbreak.
+Build runs on GitHub Actions with LibOrbisPkg: extract → verify targeted binary patches → rebuild → validate → release.
+
+Download: https://github.com/aminegold1970-bot/OrbisWeb-USB0-PKG/releases/latest
