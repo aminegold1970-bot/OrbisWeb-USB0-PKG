@@ -1,0 +1,40 @@
+name: Extract OrbisWeb binaries for analysis
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-24.04
+    env:
+      LIBORBISPKG_COMMIT: 643477263b2644e0803e0f58b8726ea4e3f3b7d4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dotnet-sdk-8.0
+      - name: Download official OrbisWeb v1.10 PKG
+        run: |
+          curl -fL --retry 3 -o OrbisWeb-v01.10.pkg \
+            https://github.com/iHaiDeeZ/OrbisWeb/releases/download/v1.10/OrbisWeb-v01.10.pkg
+          sha256sum OrbisWeb-v01.10.pkg
+      - name: Build LibOrbisPkg PkgTool
+        run: |
+          git clone https://github.com/maxton/LibOrbisPkg.git liborbispkg
+          cd liborbispkg
+          git checkout "$LIBORBISPKG_COMMIT"
+          sed -i 's/netcoreapp3.0/net8.0/g' LibOrbisPkg.Core/LibOrbisPkg.Core.csproj PkgTool.Core/PkgTool.Core.csproj
+          dotnet build PkgTool.Core/PkgTool.Core.csproj -c Release -o "$GITHUB_WORKSPACE/pkgtool"
+      - name: Extract
+        run: |
+          dotnet pkgtool/PkgTool.Core.dll pkg_makegp4 OrbisWeb-v01.10.pkg project
+          test -f project/Project.gp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orbisweb-original-binaries
+          path: project/**
+          if-no-files-found: error
