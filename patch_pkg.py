@@ -27,7 +27,7 @@ REPLACEMENTS = [
 # 1) The label string: "Data (/data)\0" -> "Root (/)\0   " (12 bytes).
 LABEL_OFF = 0x5D04075
 LABEL_OLD = b"Data (/data)\0"
-LABEL_NEW = b"Root (/)\0   "
+LABEL_NEW = b"Root (/)\0    "
 
 # 2) The RIP-relative LEA that loads the path for that place.
 #    At file 0x1D3B3D: 48 8D 15 26 3F A1 05  lea rdx, [rip+0x5A13F26]
