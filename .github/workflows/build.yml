@@ -1,4 +1,4 @@
-name: Build OrbisWeb USB0 PKG
+name: Build OrbisWeb Full-Access PKG
 
 on:
   workflow_dispatch:
@@ -15,8 +15,8 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     env:
-      TAG: usb0-v1.10
-      ASSET: OrbisWeb-v01.10-USB0.pkg
+      TAG: full-access-v1.10
+      ASSET: OrbisWeb-v01.10-full-access.pkg
       LIBORBISPKG_COMMIT: 643477263b2644e0803e0f58b8726ea4e3f3b7d4
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
@@ -56,7 +56,7 @@ jobs:
           test -f project/Project.gp4
           find project -maxdepth 3 -type f -printf '%P\n' | sort | head -80
 
-      - name: Patch download folder to /mnt/usb0
+      - name: Patch download/filesystem restrictions
         run: python3 patch_pkg.py project
 
       - name: Build patched fake PKG
@@ -76,27 +76,31 @@ jobs:
       - name: Upload Actions artifact
         uses: actions/upload-artifact@v4
         with:
-          name: OrbisWeb-USB0-PKG
+          name: OrbisWeb-full-access-PKG
           path: |
-            OrbisWeb-v01.10-USB0.pkg
-            OrbisWeb-v01.10-USB0.pkg.sha256
+            OrbisWeb-v01.10-full-access.pkg
+            OrbisWeb-v01.10-full-access.pkg.sha256
           if-no-files-found: error
 
       - name: Publish GitHub release
         run: |
-          notes=$(cat <<EOF
-          Patched OrbisWeb v1.10.
+          notes=$(cat <<'EOF'
+          Patched OrbisWeb v1.10 (full filesystem access for downloads).
 
-          Downloads default to a folder on /mnt/usb0 instead of /data/Wisp/Downloads.
+          - Removes OrbisWeb download-folder restrictions (allows selecting any writable folder, including /, /mnt/*, /user, /data, etc.).
+          - Files "Go to" prompt accepts full absolute paths.
+          - No USB0 default forced; your normal download setting/default behavior remains.
+
           Install over an existing OrbisWeb install with GoldHEN Package Installer.
 
-          Built from the official v1.10 PKG by patching the default download-folder string in eboot.bin and rebuilding the package with LibOrbisPkg.
+          Note: this is an app-side patch only. It does not bypass PS4 sandbox/kernel permissions by itself; GoldHEN (or equivalent jailbreak) must provide the actual filesystem access.
           EOF
           )
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$ASSET" "$ASSET.sha256" --clobber
+            gh release edit "$TAG" --title "OrbisWeb v1.10 - full filesystem access" --notes "$notes"
           else
             gh release create "$TAG" "$ASSET" "$ASSET.sha256" \
-              --title "OrbisWeb v1.10 USB0 (downloads to /mnt/usb0)" \
+              --title "OrbisWeb v1.10 - full filesystem access" \
               --notes "$notes"
           fi
