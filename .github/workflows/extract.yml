@@ -33,8 +33,12 @@ jobs:
         run: |
           dotnet pkgtool/PkgTool.Core.dll pkg_makegp4 OrbisWeb-v01.10.pkg project
           test -f project/Project.gp4
-      - uses: actions/upload-artifact@v4
-        with:
-          name: orbisweb-original-binaries
-          path: project/**
-          if-no-files-found: error
+      - name: Package binaries
+        run: tar czf orbisweb-binaries.tar.gz -C project .
+      - name: Publish analysis binaries
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view analysis-binaries >/dev/null 2>&1 || \
+            gh release create analysis-binaries --title 'Original OrbisWeb binaries' --notes 'Extracted from official v1.10 PKG for analysis'
+          gh release upload analysis-binaries orbisweb-binaries.tar.gz --clobber
